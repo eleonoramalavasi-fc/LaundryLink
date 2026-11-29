@@ -23,7 +23,7 @@ export default function Home({ mob }) {
       <div>
         <h1 style={{ fontSize: mob ? 30 : 40, letterSpacing: '-0.03em', marginBottom: 6 }}>{name ? `Hi ${name}` : 'Welcome'}</h1>
         <div style={{ fontSize: 16, opacity: 0.8, maxWidth: 560 }}>
-          Find the quietest time to do laundry in {residence?.name ?? 'your residence'}, plan it, and get reminded when it's done.
+          Find a calm time to do laundry in {residence?.name ?? 'your residence'}, plan it, and get reminded when it's done.
         </div>
       </div>
 
@@ -75,9 +75,9 @@ export default function Home({ mob }) {
         <div style={card}>
           <h6 style={{ margin: 0 }}>Today</h6>
           <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
-            {best ? `Quietest at ${pad(best.hour)}:00` : 'No quiet slot left'}
+            {best ? `Suggested: ${pad(best.hour)}:00` : 'No suggested time left'}
           </div>
-          <div style={{ fontSize: 14, opacity: 0.8 }}>{best ? 'The calmest time still ahead today.' : 'Try tomorrow in the planner.'}</div>
+          <div style={{ fontSize: 14, opacity: 0.8 }}>{best ? 'The calmest time left today between 08:00 and 21:00.' : 'Try tomorrow in the planner.'}</div>
           <button className="btn btn-secondary" onClick={() => setTab('sched')}>See all times</button>
         </div>
       </div>

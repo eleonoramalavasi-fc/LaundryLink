@@ -8,7 +8,7 @@ export default function Plan({ mob }) {
   const { sday, setSday, editId, setEditId, sessions, openSlot, hourKey, residence } = useApp()
   const days = useAsync(() => api.forecastDays(7), [hourKey, residence?.id]).data ?? []
   const slots = useAsync(() => api.forecastDay(sday), [sday, hourKey, residence?.id]).data ?? []
-  const best = slots.find((s) => s.is_best)
+  const suggested = slots.filter((s) => s.is_recommended).map((s) => pad(s.hour) + ':00')
   const editing = editId && sessions.find((s) => s.id === editId)
 
   return (
@@ -39,7 +39,12 @@ export default function Plan({ mob }) {
       </div>
 
       <div style={{ marginBottom: 16 }}><Legend /></div>
-      <h4 style={{ marginBottom: 12 }}>{dayLong(sday)}{best ? ` · quietest at ${pad(best.hour)}:00` : ''}</h4>
+      <h4 style={{ marginBottom: 4 }}>{dayLong(sday)}</h4>
+      <div style={{ fontSize: 13, opacity: 0.75, marginBottom: 12 }}>
+        {suggested.length
+          ? `Suggested: ${suggested.join(', ')}. We suggest the calmest hours between 08:00 and 21:00.`
+          : 'We only suggest times between 08:00 and 21:00.'}
+      </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill,minmax(${mob ? 140 : 170}px,1fr))`, gap: 8 }}>
         {slots.filter((s) => !s.is_past).map((s) => (
@@ -47,7 +52,7 @@ export default function Plan({ mob }) {
             <div style={{ height: 6, background: LV[s.level].c, margin: '0 0 10px', borderRadius: 999 }} />
             <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em' }}>{pad(s.hour)}:00</div>
             <div style={{ fontSize: 12, opacity: 0.75 }}>{s.level_name}</div>
-            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--color-accent-700)', marginTop: 6, minHeight: 14 }}>{s.is_best ? 'Quietest' : ''}</div>
+            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--color-accent-700)', marginTop: 6, minHeight: 14 }}>{s.is_recommended ? 'Suggested' : ''}</div>
           </button>
         ))}
       </div>
