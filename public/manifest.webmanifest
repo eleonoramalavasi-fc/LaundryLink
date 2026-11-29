@@ -2,7 +2,7 @@
   "name": "LaundryLink",
   "short_name": "LaundryLink",
   "description": "See when the laundry room is quiet, plan a time and get reminded. It doesn't book a machine.",
-  "start_url": "/#/home",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f5f9fc",
