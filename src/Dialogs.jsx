@@ -2,7 +2,7 @@ import { useApp } from './lib/store'
 import { api } from './lib/api'
 import { useAsync } from './lib/useAsync'
 import { clockHm, dayLong, fmtOffset, hm, pad, tsDayLabel } from './lib/time'
-import { ReminderEditor, Seg, Switch } from './ui'
+import { IC, Icon, ReminderEditor, Seg, Switch } from './ui'
 
 const stop = (e) => e.stopPropagation()
 
@@ -16,6 +16,7 @@ export function Dialogs({ goLanding }) {
       {notesOpen && <NotesDialog />}
       {panel === 'settings' && <SettingsDialog />}
       {panel === 'profile' && <ProfileDialog goLanding={goLanding} />}
+      {panel === 'history' && <HistoryDialog />}
     </>
   )
 }
@@ -29,30 +30,38 @@ function ConfirmDialog() {
   return (
     <div className="dialog-backdrop" onClick={() => setModal(null)}>
       <div className="dialog" style={{ width: 'min(480px,100%)' }} onClick={stop}>
-        <div className="dialog-title">{editId ? 'Update session' : 'Confirm session'}</div>
-        <div style={{ fontSize: 17, fontWeight: 800 }}>
-          {dayLong(modal.day)} · {pad(modal.h)}:00 – {hm(modal.h * 3600 + cur.m * 60)}
+        <div className="dialog-title">{editId ? 'Change your plan' : 'Plan this time'}</div>
+        <div style={{ padding: '14px 16px', background: 'var(--color-accent-100)', borderRadius: 14 }}>
+          <div style={{ fontSize: 13, opacity: 0.75 }}>{dayLong(modal.day)}</div>
+          <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+            {pad(modal.h)}:00 – {hm(modal.h * 3600 + cur.m * 60)}
+          </div>
+          <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>Expected crowd: {slot ? slot.level_name : '…'}</div>
         </div>
-        <div style={{ fontSize: 13, opacity: 0.75 }}>
-          Expected crowd: {slot ? slot.level_name : '…'}
+        <div style={{ fontSize: 13, lineHeight: 1.4 }}>This saves a plan and a reminder. <b>It does not book a machine.</b></div>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>How long will you need?</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(90px,1fr))', gap: 8 }}>
+            {programs.filter((p) => p.kind === k).map((o, i) => (
+              <button key={o.id} onClick={() => setMode(i)} aria-pressed={mode === i} style={{ padding: '10px 8px', border: `2px solid ${mode === i ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: mode === i ? 'var(--color-accent-100)' : 'transparent', cursor: 'pointer', textAlign: 'center', borderRadius: 12 }}>
+                <div style={{ fontSize: 17, fontWeight: 800 }}>{o.minutes} min</div>
+                <div style={{ fontSize: 11, opacity: 0.7 }}>{o.name}</div>
+              </button>
+            ))}
+          </div>
         </div>
-        <div><Seg options={kinds} value={kind === 'dry' ? 'dry' : 'wash'} onChange={(v) => { setKind(v); setMode(0) }} /></div>
-        <div style={{ display: 'grid', gap: 8 }}>
-          {programs.filter((p) => p.kind === k).map((o, i) => (
-            <button key={o.id} onClick={() => setMode(i)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', border: `2px solid ${mode === i ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: mode === i ? 'var(--color-accent-100)' : 'transparent', cursor: 'pointer', fontSize: 15, fontWeight: 600, textAlign: 'left', borderRadius: 12 }}>
-              <span>{o.name}</span><span style={{ opacity: 0.7 }}>{o.minutes} min</span>
-            </button>
-          ))}
+        <div>
+          <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>Washing or drying?</div>
+          <Seg options={kinds} value={kind === 'dry' ? 'dry' : 'wash'} onChange={(v) => { setKind(v); setMode(0) }} />
         </div>
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Remind me before it starts</div>
           <ReminderEditor value={mLead} onChange={setMLead} presets={[10, 15, 30, 60, 120, 1440]} lo={5} hi={1440} />
-          <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>Saved in your calendar event, and sent here as a notification.</div>
+          <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>Sent here as a notification, and saved in your calendar event if you add it.</div>
         </div>
-        <div style={{ fontSize: 12, opacity: 0.7 }}>Saves a plan. Does not reserve a machine.</div>
         <div className="dialog-actions">
-          <button className="btn btn-secondary" onClick={() => setModal(null)}>Cancel</button>
-          <button className="btn btn-primary" onClick={confirmModal}>{editId ? 'Save changes' : 'Confirm session'}</button>
+          <button className="btn btn-secondary" onClick={() => setModal(null)}>Back</button>
+          <button className="btn btn-primary" onClick={confirmModal}>{editId ? 'Save changes' : 'Save my plan'}</button>
         </div>
       </div>
     </div>
@@ -68,10 +77,13 @@ function CalendarDialog() {
   const google = ev && `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${enc(ev.title)}&dates=${g(ev.starts_at)}/${g(ev.ends_at)}&details=${enc(ev.description)}&location=${enc(ev.location)}`
   const outlook = ev && `https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject=${enc(ev.title)}&startdt=${enc(new Date(ev.starts_at).toISOString())}&enddt=${enc(new Date(ev.ends_at).toISOString())}&body=${enc(ev.description)}&location=${enc(ev.location)}`
   const downloadIcs = () => {
+    // a .ics file opens straight in Apple Calendar on iPhone, iPad and Mac
+    const url = URL.createObjectURL(new Blob([ev.ics], { type: 'text/calendar;charset=utf-8' }))
     const a = document.createElement('a')
-    a.href = 'data:text/calendar;charset=utf-8,' + enc(ev.ics)
+    a.href = url
     a.download = 'laundrylink.ics'
     document.body.appendChild(a); a.click(); a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10000)
   }
   const alarms = (ev?.alarm_minutes ?? []).map((m) => (m === 0 ? 'at the time' : fmtOffset(m) + ' before'))
   return (
@@ -88,18 +100,18 @@ function CalendarDialog() {
               <div style={{ fontSize: 13, opacity: 0.65 }}>{ev.location}</div>
             </div>
             <div style={{ display: 'grid', gap: 8 }}>
-              <a className="btn btn-secondary" style={{ justifyContent: 'flex-start' }} href={google} target="_blank" rel="noreferrer">Google Calendar</a>
-              <button className="btn btn-secondary" style={{ justifyContent: 'flex-start' }} onClick={downloadIcs}>Apple Calendar (.ics file)</button>
-              <a className="btn btn-secondary" style={{ justifyContent: 'flex-start' }} href={outlook} target="_blank" rel="noreferrer">Outlook (web)</a>
+              <button className="btn btn-primary" style={{ minHeight: 44 }} onClick={downloadIcs}><Icon d={IC.cal} size={16} />Add to Apple Calendar</button>
+              <a className="btn btn-secondary" href={google} target="_blank" rel="noreferrer">Google Calendar</a>
+              <a className="btn btn-secondary" href={outlook} target="_blank" rel="noreferrer">Outlook (web)</a>
             </div>
             <div style={{ fontSize: 12, opacity: 0.75, lineHeight: 1.45 }}>
               {alarms.length > 0
-                ? <>Your reminders ({alarms.join(', ')}) are included in the <b>.ics file</b>, which also works with the Outlook app. Google Calendar and Outlook on the web use your calendar's default reminder, so add one there if you want it.</>
+                ? <>Your reminders ({alarms.join(', ')}) are included when you use Apple Calendar (or the Outlook app). Google Calendar and Outlook on the web use your calendar's default reminder, so add one there if you want it.</>
                 : <>No reminders are set for this event.</>}
             </div>
           </>
         )}
-        <div className="dialog-actions"><button className="btn btn-primary" onClick={close}>Done</button></div>
+        <div className="dialog-actions"><button className="btn btn-secondary" onClick={close}>Not now</button></div>
       </div>
     </div>
   )
@@ -175,15 +187,41 @@ function ProfileDialog({ goLanding }) {
           <input className="input" defaultValue={profile?.display_name} onBlur={(e) => e.target.value.trim() && e.target.value !== profile?.display_name && updateProfile({ display_name: e.target.value.trim() })} />
         </div>
         <div className="field"><label>Email</label><input className="input" value={auth?.user?.email || ''} readOnly /></div>
-        <div className="field"><label>Residence</label>
+        <div className="field"><label>Your residence</label>
           <select className="input" value={residence?.id || ''} onChange={(e) => updateProfile({ residence_id: e.target.value })}>
             {residences.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
         </div>
+        <button className="btn btn-secondary" style={{ justifyContent: 'space-between' }} onClick={() => setPanel('history')}>Past laundry<Icon d={IC.arrow} size={16} /></button>
         <div className="dialog-actions">
-          <button className="btn btn-secondary" onClick={async () => { setPanel(false); await signOut(); goLanding() }}>Sign out</button>
+          <button className="btn btn-secondary" onClick={async () => { setPanel(false); await signOut(); goLanding() }}><Icon d={IC.logout} size={16} />Log out</button>
           <button className="btn btn-primary" onClick={() => setPanel(false)}>Done</button>
         </div>
+      </div>
+    </div>
+  )
+}
+
+function HistoryDialog() {
+  const { setPanel, sessions } = useApp()
+  const history = sessions.filter((x) => x.status === 'collected').sort((a, b) => new Date(b.collected_at) - new Date(a.collected_at))
+  return (
+    <div className="dialog-backdrop" onClick={() => setPanel(false)}>
+      <div className="dialog" style={{ maxHeight: '80%' }} onClick={stop}>
+        <div className="dialog-title">Past laundry</div>
+        <div>
+          {history.map((h) => (
+            <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--color-divider)' }}>
+              <div>
+                <div style={{ fontWeight: 600 }}>{h.machine_label || 'Laundry'} · {h.cycle_label}</div>
+                <div style={{ fontSize: 13, opacity: 0.7 }}>{tsDayLabel(h.collected_at)} · {clockHm(h.collected_at)}</div>
+              </div>
+              <span className="tag tag-neutral" style={{ alignSelf: 'center' }}>Collected</span>
+            </div>
+          ))}
+          {history.length === 0 && <div style={{ padding: '12px 0', fontSize: 15, opacity: 0.7 }}>Nothing collected yet.</div>}
+        </div>
+        <div className="dialog-actions"><button className="btn btn-primary" onClick={() => setPanel(false)}>Done</button></div>
       </div>
     </div>
   )

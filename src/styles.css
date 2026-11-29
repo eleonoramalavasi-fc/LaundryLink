@@ -32,7 +32,7 @@
   --blue-800: #16344a;
   --font-heading: 'Archivo', system-ui, sans-serif;
   --font-heading-weight: 800;
-  --font-body: 'Archivo', system-ui, sans-serif;
+  --font-body: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
   --radius-sm: 8px; --radius-md: 12px; --radius-lg: 20px;
   --shadow-sm: 0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent);
@@ -66,6 +66,10 @@ a { color: var(--color-accent); text-underline-offset: 3px; }
 .btn-secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
 .btn-ghost { color: var(--color-accent); padding-inline: var(--space-1); }
 .btn-ghost:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.btn-danger { background: #c62828; color: #fff; }
+.btn-danger:hover { background: #a61f1f; }
+.btn-danger-outline { border-color: #c62828; color: #c62828; }
+.btn-danger-outline:hover { background: #fdecea; }
 .btn-icon { width: 36px; height: 36px; padding: 0; }
 
 /* forms */

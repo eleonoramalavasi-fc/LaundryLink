@@ -22,7 +22,7 @@ export function AppProvider({ children }) {
   const [loadError, setLoadError] = useState('')
 
   // UI state shared between screens
-  const [tab, setTab] = useState('sched')
+  const [tab, setTab] = useState('home')
   const [sdayState, setSday] = useState(null)
   const [kind, setKind] = useState('wash')
   const [mode, setMode] = useState(0)
@@ -66,6 +66,7 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (!userId) { setProfile(null); setSessions([]); setNotes([]); return }
+    setTab('home') // logging in always starts on the Home page
     ;(async () => {
       try {
         const p = await api.profile(userId)

@@ -5,8 +5,6 @@ import { useAsync } from '../lib/useAsync'
 import { DF, LV, pad, toHeatRows } from '../lib/time'
 import { Legend } from '../ui'
 
-const HOURS = Array.from({ length: 17 }, (_, i) => i + 7)
-
 export default function Insights({ mob }) {
   const { residence } = useApp()
   const [heat, setHeat] = useState({ d: 6, h: 15 })
@@ -17,6 +15,8 @@ export default function Insights({ mob }) {
   const cell = rows[heat.d]?.cells.find((c) => c.h === heat.h)
   const m = residence?.washer_count ?? 0
   const hs = mob ? 30 : 36
+  const HOURS = rows[0]?.cells.map((c) => c.h) ?? [] // whatever hours the database forecasts (24 h)
+  const cols = `34px repeat(${HOURS.length || 1},minmax(0,1fr))`
   const facts = sum ? [
     { k: 'Busiest day', v: DF[sum.busiest_weekday] },
     { k: 'Quietest day', v: DF[sum.quietest_weekday] },
@@ -42,11 +42,11 @@ export default function Insights({ mob }) {
           <h4 style={{ margin: 0 }}>Week at a glance</h4><span className="tag tag-neutral">Simulated</span>
         </div>
         <div style={{ display: 'grid', gap: 3 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '34px repeat(17,minmax(0,1fr))', gap: 3, fontSize: 10, opacity: 0.65 }}>
-            <span />{HOURS.map((h) => <span key={h} style={{ whiteSpace: 'nowrap' }}>{h % 3 === 1 ? pad(h) : ''}</span>)}
+          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 3, fontSize: 10, opacity: 0.65 }}>
+            <span />{HOURS.map((h) => <span key={h} style={{ whiteSpace: 'nowrap' }}>{h % 3 === 0 ? pad(h) : ''}</span>)}
           </div>
           {rows.map((r) => (
-            <div key={r.day} style={{ display: 'grid', gridTemplateColumns: '34px repeat(17,minmax(0,1fr))', gap: 3, alignItems: 'center' }}>
+            <div key={r.day} style={{ display: 'grid', gridTemplateColumns: cols, gap: 3, alignItems: 'center' }}>
               <span style={{ fontSize: 12, fontWeight: 800 }}>{r.day}</span>
               {r.cells.map((c) => (
                 <button key={c.h} title={c.title} onClick={() => setHeat({ d: r.d, h: c.h })} style={{ height: hs, border: 0, padding: 0, cursor: 'pointer', background: c.bg, outline: heat.d === r.d && heat.h === c.h ? '2px solid var(--color-text)' : 'none', outlineOffset: -2, borderRadius: 5 }} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AppProvider, useApp } from './lib/store'
 import Landing from './Landing'
 import Auth from './Auth'
+import Home from './pages/Home'
 import Plan from './pages/Plan'
 import MyLaundry from './pages/MyLaundry'
 import Insights from './pages/Insights'
@@ -61,6 +62,7 @@ export default function App() {
 }
 
 const NAV = [
+  { k: 'home', label: 'Home', d: IC.home },
   { k: 'sched', label: 'Plan', d: IC.cal },
   { k: 'laundry', label: 'My Laundry', d: IC.timer },
   { k: 'insights', label: 'Insights', d: IC.chart },
@@ -71,6 +73,7 @@ function Root() {
   const mob = useIsMobile()
   const [view, setView] = useState(null) // null = decide from auth
   const [email, setEmail] = useState('')
+  const [authMode, setAuthMode] = useState('signup')
 
   const shown = view ?? (auth ? 'app' : 'landing')
   useEffect(() => { if (auth && view === 'auth') setView('app') }, [auth, view])
@@ -78,13 +81,13 @@ function Root() {
 
   if (auth === undefined) return <div style={{ padding: 32, opacity: 0.6 }}>Loading…</div>
 
-  const openApp = () => { scrollTop(); setView(auth ? 'app' : 'auth') }
+  const openApp = (mode = 'signup') => { scrollTop(); setAuthMode(mode); setView(auth ? 'app' : 'auth') }
 
   return (
     <>
       {loadError && <div className="error" style={{ margin: 16 }}>Could not load data: {loadError}</div>}
       {shown === 'landing' && <Landing email={email} setEmail={setEmail} openApp={openApp} />}
-      {shown === 'auth' && <Auth initialEmail={email} onBack={() => setView('landing')} />}
+      {shown === 'auth' && <Auth initialEmail={email} initialMode={authMode} onBack={() => setView('landing')} />}
       {shown === 'app' && auth && <Shell mob={mob} goLanding={() => { scrollTop(); setView('landing') }} />}
       {toast && <div className="toast" style={{ bottom: mob && shown === 'app' ? 76 : 24 }}>{toast.msg}</div>}
     </>
@@ -92,7 +95,7 @@ function Root() {
 }
 
 function Shell({ mob, goLanding }) {
-  const { tab, setTab, setNotesOpen, notes, profile, residences, residence, updateProfile, setPanel } = useApp()
+  const { tab, setTab, setNotesOpen, notes, profile, residences, residence, updateProfile, setPanel, signOut } = useApp()
   const go = (k) => { setTab(k); setNotesOpen(false); scrollTop() }
   const padX = mob ? 16 : 40
   const initial = (profile?.display_name || '?').slice(0, 1).toUpperCase()
@@ -114,17 +117,19 @@ function Shell({ mob, goLanding }) {
               <div style={{ fontSize: 12, opacity: 0.7, padding: 12, border: '1px solid var(--color-divider)', borderRadius: 12 }}>
                 Traffic data is simulated. Machines are not reserved or live-tracked.
               </div>
-              <button className="btn btn-ghost" style={{ justifyContent: 'flex-start', color: 'var(--color-text)' }} onClick={goLanding}>← About LaundryLink</button>
+              <button className="btn btn-secondary" style={{ justifyContent: 'flex-start' }} onClick={signOut}><Icon d={IC.logout} size={16} />Log out</button>
+              <button className="btn btn-ghost" style={{ justifyContent: 'flex-start', color: 'var(--color-text)' }} onClick={goLanding}>About LaundryLink</button>
             </div>
           </aside>
         )}
 
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: `12px ${padX}px`, borderBottom: '2px solid var(--color-divider)', position: 'sticky', top: 0, background: 'var(--color-bg)', zIndex: 15 }}>
-            {mob && <button aria-label="Back to landing page" onClick={goLanding} style={{ width: 20, height: 20, padding: 0, border: 0, cursor: 'pointer', background: 'var(--color-accent)', flex: 'none', borderRadius: 6 }} />}
+            {mob && <Logo label={false} onClick={goLanding} />}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: '0 1 300px' }}>
               <Icon d={IC.pin} size={16} />
-              <select className="input" style={{ minHeight: 36, fontWeight: 600 }} value={residence?.id || ''} onChange={(e) => updateProfile({ residence_id: e.target.value })}>
+              <select className="input" aria-label="Your residence" style={{ minHeight: 36, fontWeight: 600 }} value={residence?.id || ''} onChange={(e) => updateProfile({ residence_id: e.target.value })}>
+                {!residence && <option value="">Choose your residence</option>}
                 {residences.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               </select>
             </div>
@@ -134,11 +139,13 @@ function Shell({ mob, goLanding }) {
                 {notes.length > 0 && <span style={{ position: 'absolute', top: 6, right: 6, width: 8, height: 8, background: 'var(--color-accent)', borderRadius: 999 }} />}
               </button>
               <button className="btn btn-icon" aria-label="Settings" onClick={() => { setNotesOpen(false); setPanel('settings') }}><Icon d={IC.sliders} size={19} /></button>
+              {mob && <button className="btn btn-icon" aria-label="Log out" onClick={signOut}><Icon d={IC.logout} size={19} /></button>}
               <button aria-label="Profile" onClick={() => { setNotesOpen(false); setPanel('profile') }} style={{ width: 36, height: 36, border: 0, background: 'var(--color-accent-200)', fontWeight: 800, cursor: 'pointer', borderRadius: '50%' }}>{initial}</button>
             </div>
           </div>
 
           <main style={{ flex: 1, padding: `${mob ? 20 : 32}px ${padX}px ${mob ? 96 : 48}px`, maxWidth: 1200, width: '100%' }}>
+            {tab === 'home' && <Home mob={mob} />}
             {tab === 'sched' && <Plan mob={mob} />}
             {tab === 'laundry' && <MyLaundry mob={mob} />}
             {tab === 'insights' && <Insights mob={mob} />}

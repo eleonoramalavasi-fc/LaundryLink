@@ -11,6 +11,8 @@ export const IC = {
   cal: 'M8 2v4 M16 2v4 M3 6h18v15H3z M3 10h18',
   timer: 'M10 2h4 M12 14l3-3 M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z',
   chart: 'M3 3v18h18 M7 16v-5 M12 16V7 M17 16v-3',
+  home: 'M3 11l9-8 9 8 M5 10v11h14V10',
+  logout: 'M9 21H5V3h4 M16 17l5-5-5-5 M21 12H9',
 }
 
 export function Icon({ d, size = 18, sw = 2, cap = 'square' }) {
@@ -22,16 +24,29 @@ export function Icon({ d, size = 18, sw = 2, cap = 'square' }) {
   )
 }
 
-export function Logo({ onClick }) {
+// Little washing machine used as the logo / home button
+export function WasherMark({ size = 24 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flex: 'none' }}>
+      <rect x="3" y="2" width="18" height="20" rx="4" fill="var(--color-accent)" />
+      <circle cx="7.5" cy="6" r="1" fill="var(--color-bg)" />
+      <circle cx="11" cy="6" r="1" fill="var(--color-bg)" />
+      <circle cx="12" cy="14" r="5.2" fill="var(--color-bg)" />
+      <circle cx="12" cy="14" r="3.4" fill="var(--color-accent-300)" />
+    </svg>
+  )
+}
+
+export function Logo({ onClick, label = true }) {
   const inner = (
     <>
-      <span style={{ width: 18, height: 18, background: 'var(--color-accent)', display: 'block', borderRadius: 6 }} />
-      LaundryLink
+      <WasherMark size={26} />
+      {label && 'LaundryLink'}
     </>
   )
   const style = { display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 19, letterSpacing: '-0.02em' }
   return onClick
-    ? <button onClick={onClick} style={{ ...style, padding: '0 8px', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left', borderRadius: 16 }}>{inner}</button>
+    ? <button aria-label="Home" onClick={onClick} style={{ ...style, padding: '0 8px', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left', borderRadius: 16 }}>{inner}</button>
     : <div style={style}>{inner}</div>
 }
 

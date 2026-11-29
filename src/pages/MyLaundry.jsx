@@ -29,7 +29,8 @@ function ReminderPanel({ s }) {
 }
 
 export default function MyLaundry({ mob }) {
-  const { sessions, programs, profile, now, startTimer, collect, editSession, cancelSession, setTab, setCalendarFor } = useApp()
+  const { sessions, programs, profile, now, startTimer, collect, editSession, cancelSession, setTab, setCalendarFor, setPanel } = useApp()
+  const [cancelling, setCancelling] = useState(null) // planned session waiting for a yes/no
   const [form, setForm] = useState(false)
   const [fm, setFm] = useState({ type: 'Washer', n: 5, mi: 0 })
   const [rm, setRm] = useState(null) // reminders for the timer being started (null = my defaults)
@@ -37,7 +38,7 @@ export default function MyLaundry({ mob }) {
 
   const actives = sessions.filter((s) => s.status === 'active').sort((a, b) => new Date(b.started_at) - new Date(a.started_at))
   const ups = sessions.filter((s) => s.status === 'planned').sort((a, b) => new Date(a.planned_start) - new Date(b.planned_start))
-  const dones = sessions.filter((s) => s.status === 'collected').sort((a, b) => new Date(b.collected_at) - new Date(a.collected_at))
+  const last = sessions.filter((s) => s.status === 'collected').sort((a, b) => new Date(b.collected_at) - new Date(a.collected_at))[0]
   const modes = programs.filter((p) => p.kind === (fm.type === 'Washer' ? 'wash' : 'dry'))
 
   const start = () => {
@@ -66,12 +67,15 @@ export default function MyLaundry({ mob }) {
           <div className="field"><label>Machine number</label>
             <input className="input" type="number" min="1" max="12" value={fm.n} onChange={(e) => setFm({ ...fm, n: Math.min(12, Math.max(1, +e.target.value || 1)) })} />
           </div>
-          <div className="field"><label>Program</label>
-            <Seg options={modes.map((o, i) => ({ label: `${o.name} · ${o.minutes}`, v: i }))} value={fm.mi} onChange={(v) => setFm({ ...fm, mi: v })} />
+          <div className="field"><label>How long</label>
+            <Seg options={modes.map((o, i) => ({ label: `${o.minutes} min · ${o.name}`, v: i }))} value={fm.mi} onChange={(v) => setFm({ ...fm, mi: v })} />
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
             <label>Remind me before it ends</label>
             <ReminderEditor value={rmv} onChange={setRm} presets={TIMER_PRESETS} lo={1} hi={60} empty="No early reminders" />
+          </div>
+          <div style={{ gridColumn: '1 / -1', fontSize: 13, lineHeight: 1.4, opacity: 0.8 }}>
+            Starting a timer reminds you when your laundry is done, and the times people log help us recommend quieter time slots for your residence.
           </div>
           <button className="btn btn-primary" style={{ minHeight: 40, gridColumn: '1 / -1' }} onClick={start}>Start timer</button>
         </div>
@@ -87,50 +91,77 @@ export default function MyLaundry({ mob }) {
             <div key={s.id} style={{ border: `2px solid ${fin ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: 'var(--color-surface)', padding: 20, display: 'flex', flexDirection: 'column', gap: 10, borderRadius: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div><div style={{ fontWeight: 800, fontSize: 18 }}>{s.machine_label}</div><div style={{ fontSize: 13, opacity: 0.75 }}>{s.cycle_label}</div></div>
-                <span className={'tag ' + (fin ? 'tag-accent' : 'tag-outline')}>{fin ? 'Collect now' : 'Running'}</span>
+                <span className={'tag ' + (fin ? 'tag-accent' : 'tag-outline')}>{fin ? 'Completed' : 'Running'}</span>
               </div>
               <div style={{ fontSize: 60, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1 }}>{fin ? 'Done' : mmss(remaining)}</div>
               <div style={{ height: 8, background: 'var(--color-neutral-300)', borderRadius: 999 }}><div style={{ width: pct + '%', height: '100%', background: 'var(--color-accent)', borderRadius: 999 }} /></div>
               <div style={{ fontSize: 13 }}>{fin ? 'Finished at ' : 'Done around '}{clockHm(ends)}</div>
               {!fin && <ReminderPanel s={s} />}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-                <button className={'btn ' + (fin ? 'btn-primary' : 'btn-secondary')} onClick={() => collect(s)}><Icon d={IC.check} size={16} sw={2.5} />Mark as collected</button>
-                {!fin && <button className="btn btn-secondary" onClick={() => setCalendarFor(s.id)}><Icon d={IC.cal} size={16} />Add to calendar</button>}
+                <button className="btn btn-primary" disabled={!fin} onClick={() => collect(s)}><Icon d={IC.check} size={16} sw={2.5} />Mark as collected</button>
+                {!fin && <button className="btn btn-secondary" onClick={() => setCalendarFor(s.id)}><Icon d={IC.cal} size={16} />Calendar reminder for when it's done</button>}
               </div>
+              {!fin && <div style={{ fontSize: 12, opacity: 0.7 }}>You can mark it as collected once the timer is done.</div>}
             </div>
           )
         })}
       </div>
       {actives.length === 0 && <div style={{ border: '2px dashed var(--color-divider)', padding: 32, fontSize: 15, opacity: 0.8, borderRadius: 16 }}>No cycle running.</div>}
 
-      <h6 style={{ margin: '32px 0 12px' }}>Upcoming · {ups.length}</h6>
-      <div style={{ borderTop: '2px solid var(--color-divider)' }}>
-        {ups.map((u) => (
-          <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '14px 0', borderBottom: '1px solid var(--color-divider)' }}>
-            <div>
-              <div style={{ fontWeight: 800 }}>{tsDayLabel(u.planned_start)} · {clockHm(u.planned_start)}–{clockHm(new Date(u.planned_start).getTime() + u.duration_minutes * 60000)}</div>
-              <div style={{ fontSize: 13, opacity: 0.75 }}>{u.cycle_label || K[u.kind].l} · reminder {summary(u.lead_minutes).replace('before', 'before start')}</div>
+      <h6 style={{ margin: '32px 0 12px' }}>Planned · {ups.length}</h6>
+      <div style={{ display: 'grid', gap: 12 }}>
+        {ups.map((u) => {
+          const startMs = new Date(u.planned_start).getTime()
+          const due = startMs <= now.getTime()
+          const mins = Math.max(0, Math.round((startMs - now.getTime()) / 60000))
+          return (
+            <div key={u.id} style={{ background: 'var(--color-accent-100)', border: '2px solid var(--color-accent)', borderRadius: 16, padding: 20, display: 'grid', gap: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.75 }}>{tsDayLabel(u.planned_start)}</div>
+                  <div style={{ fontSize: mob ? 30 : 36, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+                    {clockHm(u.planned_start)} – {clockHm(startMs + u.duration_minutes * 60000)}
+                  </div>
+                  <div style={{ fontSize: 14, opacity: 0.8, marginTop: 4 }}>{u.cycle_label || K[u.kind].l} · reminder {summary(u.lead_minutes).replace('before', 'before start')}</div>
+                </div>
+                <span className="tag tag-accent" style={{ background: 'var(--color-accent)', color: 'var(--color-bg)' }}>{due ? 'Time to start' : `In ${fmtOffset(Math.max(1, mins))}`}</span>
+              </div>
+              {due && <div style={{ fontSize: 14, fontWeight: 700 }}>It's time! Start a timer so you don't forget your laundry when it's done.</div>}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn btn-primary" onClick={() => startPlanned(u)}>Start timer</button>
+                <button className="btn btn-secondary" onClick={() => setCalendarFor(u.id)}><Icon d={IC.cal} size={16} />Add to calendar</button>
+                <button className="btn btn-secondary" onClick={() => editSession(u)}>Edit</button>
+                <button className="btn btn-danger-outline" onClick={() => setCancelling(u)}>Cancel</button>
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button className="btn btn-secondary" onClick={() => setCalendarFor(u.id)}><Icon d={IC.cal} size={16} />Add to calendar</button>
-              <button className="btn btn-secondary" onClick={() => startPlanned(u)}>Start timer</button>
-              <button className="btn btn-secondary" onClick={() => editSession(u)}>Edit</button>
-              <button className="btn btn-secondary" onClick={() => cancelSession(u.id)}>Cancel</button>
-            </div>
-          </div>
-        ))}
-        {ups.length === 0 && <div style={{ padding: '16px 0', fontSize: 14, opacity: 0.75 }}>No upcoming sessions. <a href="#plan" onClick={(e) => { e.preventDefault(); setTab('sched') }}>Plan one</a>.</div>}
+          )
+        })}
+        {ups.length === 0 && <div style={{ border: '2px dashed var(--color-divider)', borderRadius: 16, padding: 24, fontSize: 14, opacity: 0.85 }}>Nothing planned this week. <a href="#plan" onClick={(e) => { e.preventDefault(); setTab('sched') }}>Plan a time</a>.</div>}
       </div>
 
-      <h6 style={{ margin: '32px 0 12px' }}>Completed · {dones.length}</h6>
-      <div style={{ borderTop: '2px solid var(--color-divider)' }}>
-        {dones.map((u) => (
-          <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--color-divider)' }}>
-            <div><div style={{ fontWeight: 600 }}>{u.machine_label || K[u.kind].l} · {u.cycle_label}</div><div style={{ fontSize: 13, opacity: 0.7 }}>{tsDayLabel(u.collected_at)} · {clockHm(u.collected_at)}</div></div>
+      {last && (
+        <>
+          <h6 style={{ margin: '32px 0 12px' }}>Last collected</h6>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: '2px solid var(--color-divider)', borderBottom: '1px solid var(--color-divider)' }}>
+            <div><div style={{ fontWeight: 600 }}>{last.machine_label || K[last.kind].l} · {last.cycle_label}</div><div style={{ fontSize: 13, opacity: 0.7 }}>{tsDayLabel(last.collected_at)} · {clockHm(last.collected_at)}</div></div>
             <span className="tag tag-neutral">Collected</span>
           </div>
-        ))}
-      </div>
+          <div style={{ marginTop: 10 }}><button className="btn btn-secondary" onClick={() => setPanel('history')}>View all past laundry<Icon d={IC.arrow} size={16} /></button></div>
+        </>
+      )}
+
+      {cancelling && (
+        <div className="dialog-backdrop" onClick={() => setCancelling(null)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="dialog-title">Cancel this plan?</div>
+            <div style={{ fontSize: 15 }}>{tsDayLabel(cancelling.planned_start)} · {clockHm(cancelling.planned_start)}. This removes your plan and its reminders.</div>
+            <div className="dialog-actions">
+              <button className="btn btn-secondary" onClick={() => setCancelling(null)}>Keep it</button>
+              <button className="btn btn-danger" onClick={() => { cancelSession(cancelling.id); setCancelling(null) }}>Yes, cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
