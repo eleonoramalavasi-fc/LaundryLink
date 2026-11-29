@@ -3,6 +3,17 @@ import { supabase } from './supabase'
 import { api } from './api'
 import { dayOf, hourOf, setTz } from './time'
 
+// The current page lives in the URL hash, so refreshing keeps you where you are:
+//   #/ -> landing   #/login, #/signup -> sign-in screen   #/home #/plan #/laundry #/insights -> the app
+const TAB_PATH = { home: 'home', sched: 'plan', laundry: 'laundry', insights: 'insights' }
+const PATH_TAB = Object.fromEntries(Object.entries(TAB_PATH).map(([tab, path]) => [path, tab]))
+export function parseRoute(hash) {
+  const p = (hash || '').replace(/^#\/?/, '').split(/[?/]/)[0]
+  if (p === 'login' || p === 'signup') return { view: 'auth', authMode: p, tab: 'home' }
+  if (PATH_TAB[p]) return { view: 'app', tab: PATH_TAB[p], authMode: 'login' }
+  return { view: 'landing', authMode: 'signup', tab: 'home' }
+}
+
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
 
@@ -22,7 +33,20 @@ export function AppProvider({ children }) {
   const [loadError, setLoadError] = useState('')
 
   // UI state shared between screens
-  const [tab, setTab] = useState('home')
+  const [hash, setHash] = useState(() => window.location.hash)
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const route = useMemo(() => parseRoute(hash), [hash])
+  const navigate = useCallback((path, { replace = false } = {}) => {
+    const next = '#/' + path
+    if (replace) { window.history.replaceState(null, '', next); setHash(next) } // no extra back-button step
+    else window.location.hash = next
+  }, [])
+  const tab = route.tab
+  const setTab = useCallback((k) => navigate(TAB_PATH[k] ?? 'home'), [navigate])
   const [sdayState, setSday] = useState(null)
   const [kind, setKind] = useState('wash')
   const [mode, setMode] = useState(0)
@@ -66,7 +90,6 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     if (!userId) { setProfile(null); setSessions([]); setNotes([]); return }
-    setTab('home') // logging in always starts on the Home page
     ;(async () => {
       try {
         const p = await api.profile(userId)
@@ -171,7 +194,8 @@ export function AppProvider({ children }) {
     tab, setTab, sday, setSday, kind, setKind, mode, setMode, modal, setModal, editId, setEditId,
     notesOpen, setNotesOpen, panel, setPanel, mLead, setMLead, calendarFor, setCalendarFor, cur, say, today, hourKey,
     updateProfile, clearNotes, cancelSession, startTimer, collect, setReminders, openSlot, editSession, confirmModal,
-    signOut: () => supabase.auth.signOut(),
+    signOut: async () => { navigate('', { replace: true }); await supabase.auth.signOut() },
+    route, navigate,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

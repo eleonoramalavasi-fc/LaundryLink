@@ -69,26 +69,28 @@ const NAV = [
 ]
 
 function Root() {
-  const { auth, loadError, toast } = useApp()
+  const { auth, loadError, toast, route, navigate } = useApp()
   const mob = useIsMobile()
-  const [view, setView] = useState(null) // null = decide from auth
   const [email, setEmail] = useState('')
-  const [authMode, setAuthMode] = useState('signup')
 
-  const shown = view ?? (auth ? 'app' : 'landing')
-  useEffect(() => { if (auth && view === 'auth') setView('app') }, [auth, view])
-  useEffect(() => { if (!auth && view === 'app') setView('landing') }, [auth, view])
+  // after logging in on the login/sign-up page, go to Home
+  useEffect(() => {
+    if (auth && route.view === 'auth') navigate('home', { replace: true })
+  }, [auth, route.view, navigate])
 
   if (auth === undefined) return <div style={{ padding: 32, opacity: 0.6 }}>Loading…</div>
 
-  const openApp = (mode = 'signup') => { scrollTop(); setAuthMode(mode); setView(auth ? 'app' : 'auth') }
+  // App pages need a login: signed-out visitors see the login screen, then land on the same page
+  const shown = route.view === 'app' && !auth ? 'auth' : route.view
+  const goLanding = () => { scrollTop(); navigate('') }
+  const openApp = (mode = 'signup') => { scrollTop(); navigate(auth ? 'home' : mode) }
 
   return (
     <>
       {loadError && <div className="error" style={{ margin: 16 }}>Could not load data: {loadError}</div>}
       {shown === 'landing' && <Landing email={email} setEmail={setEmail} openApp={openApp} />}
-      {shown === 'auth' && <Auth initialEmail={email} initialMode={authMode} onBack={() => setView('landing')} />}
-      {shown === 'app' && auth && <Shell mob={mob} goLanding={() => { scrollTop(); setView('landing') }} />}
+      {shown === 'auth' && <Auth key={route.authMode} initialEmail={email} initialMode={route.authMode} onBack={goLanding} />}
+      {shown === 'app' && auth && <Shell mob={mob} goLanding={goLanding} />}
       {toast && <div className="toast" style={{ bottom: mob && shown === 'app' ? 76 : 24 }}>{toast.msg}</div>}
     </>
   )
