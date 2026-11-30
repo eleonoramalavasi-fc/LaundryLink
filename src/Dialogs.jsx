@@ -31,6 +31,10 @@ function ConfirmDialog() {
     <div className="dialog-backdrop" onClick={() => setModal(null)}>
       <div className="dialog" style={{ width: 'min(480px,100%)' }} onClick={stop}>
         <div className="dialog-title">{editId ? 'Change your plan' : 'Plan this time'}</div>
+        <div>
+          <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>Washing or drying?</div>
+          <Seg options={kinds} value={kind === 'dry' ? 'dry' : 'wash'} onChange={setKind} />
+        </div>
         <div style={{ padding: '14px 16px', background: 'var(--color-accent-100)', borderRadius: 14 }}>
           <div style={{ fontSize: 13, opacity: 0.75 }}>{dayLong(modal.day)}</div>
           <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
@@ -47,10 +51,6 @@ function ConfirmDialog() {
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>How long will you need?</div>
           <DurationPicker value={minutes} onChange={setMinutes} />
-        </div>
-        <div>
-          <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>Washing or drying?</div>
-          <Seg options={kinds} value={kind === 'dry' ? 'dry' : 'wash'} onChange={setKind} />
         </div>
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Remind me before it starts</div>

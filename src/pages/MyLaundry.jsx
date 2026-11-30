@@ -67,7 +67,7 @@ export default function MyLaundry({ mob }) {
             <input className="input" type="number" min="1" max="12" value={fm.n} onChange={(e) => setFm({ ...fm, n: Math.min(12, Math.max(1, +e.target.value || 1)) })} />
           </div>
           <div className="field"><label>How long</label>
-            <DurationPicker value={fm.min} onChange={(v) => setFm({ ...fm, min: v })} lo={5} hi={240} presets={[20, 30, 45, 60, 90]} />
+            <DurationPicker value={fm.min} onChange={(v) => setFm({ ...fm, min: v })} lo={5} hi={240} />
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
             <label>Remind me before it ends</label>
@@ -97,10 +97,12 @@ export default function MyLaundry({ mob }) {
               <div style={{ fontSize: 13 }}>{fin ? 'Finished at ' : 'Done around '}{clockHm(ends)}</div>
               {!fin && <ReminderPanel s={s} />}
               {s.kind === 'dry' && (
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 13, opacity: 0.75 }}>Still damp? Add time:</span>
-                  <button className="btn btn-secondary" onClick={() => extend(s, 10)}>+10 min</button>
-                  <button className="btn btn-secondary" onClick={() => extend(s, 15)}>+15 min</button>
+                <div>
+                  <div style={{ fontSize: 13, opacity: 0.75, marginBottom: 6 }}>Still damp? Add time:</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button className="btn btn-secondary" onClick={() => extend(s, 10)}>+10 min</button>
+                    <button className="btn btn-secondary" onClick={() => extend(s, 15)}>+15 min</button>
+                  </div>
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
