@@ -17,6 +17,7 @@ export const api = {
   forecastDays: async (count = 28) => unwrap(await supabase.rpc('forecast_days', { p_count: count })),
   heatmap: async () => unwrap(await supabase.from('forecast_heatmap').select('*')),
   insights: async () => first(unwrap(await supabase.rpc('insights_summary'))),
+  liveWashersInUse: async () => unwrap(await supabase.rpc('live_washers_in_use')),
   estimateInUse: async (weekday, hour) => unwrap(await supabase.rpc('estimate_in_use', { p_weekday: weekday, p_hour: hour })),
 
   // signed-in data

@@ -11,12 +11,15 @@ export default function Home({ mob }) {
   const name = profile?.display_name?.split(' ')[0] || ''
   const total = residence?.washer_count ?? 0
   const inUse = useAsync(() => api.estimateInUse(dayWeekday(today), hourOf(now)), [hourKey, residence?.id]).data
+  // real running washer timers from all residents (refreshes every minute and when your own timers change)
+  const myActive = sessions.filter((s) => s.status === 'active').length
+  const live = useAsync(() => api.liveWashersInUse(), [Math.floor(now.getTime() / 60000), myActive, residence?.id]).data ?? 0
   const slots = useAsync(() => api.forecastDay(), [hourKey, residence?.id]).data ?? []
   const best = slots.find((r) => r.is_best)
 
   const active = sessions.filter((s) => s.status === 'active').sort((a, b) => new Date(a.ends_at) - new Date(b.ends_at))[0]
   const next = sessions.filter((s) => s.status === 'planned').sort((a, b) => new Date(a.planned_start) - new Date(b.planned_start))[0]
-  const busy = inUse == null ? 0 : Math.min(total, inUse)
+  const busy = inUse == null ? 0 : Math.min(total, Math.max(inUse, live)) // never fewer than the timers actually running
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
@@ -44,7 +47,7 @@ export default function Home({ mob }) {
             })}
           </div>
           <div style={{ fontSize: 12, opacity: 0.7 }}>
-            <b>{busy}</b> probably in use · <b>{total - busy}</b> probably available. An estimate, not live machine data.
+            <b>{busy}</b> probably in use · <b>{total - busy}</b> probably available. Based on typical use plus the timers people have running. Not live machine data.
           </div>
         </div>
 
