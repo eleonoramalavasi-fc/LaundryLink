@@ -35,6 +35,7 @@ export const setTz = (tz) => { TZ = tz || 'Europe/Paris' }
 const fmt = (opts, locale = 'en-GB') => new Intl.DateTimeFormat(locale, { timeZone: TZ, ...opts })
 export const clockHm = (ts) => fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ts))
 export const hourOf = (ts) => Number(fmt({ hour: 'numeric', hourCycle: 'h23' }).format(new Date(ts)))
+export const minuteOf = (ts) => Number(fmt({ minute: 'numeric' }).format(new Date(ts)))
 export const dayOf = (ts) => fmt({ year: 'numeric', month: '2-digit', day: '2-digit' }, 'en-CA').format(new Date(ts)) // YYYY-MM-DD
 export const tsDayLabel = (ts) => {
   const p = Object.fromEntries(fmt({ weekday: 'short', day: 'numeric', month: 'short' }).formatToParts(new Date(ts)).map((x) => [x.type, x.value]))

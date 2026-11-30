@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { api } from './api'
-import { dayOf, hourOf, setTz } from './time'
+import { dayOf, hourOf, minuteOf, setTz } from './time'
 
 // The current page lives in the URL hash, so refreshing keeps you where you are:
 //   #/ -> landing   #/login, #/signup -> sign-in screen   #/home #/plan #/laundry #/insights -> the app
@@ -174,7 +174,9 @@ export function AppProvider({ children }) {
     setModal({ day, h, min: 0 })
   }
   const editSession = (u) => {
-    setTab('sched'); setSday(dayOf(u.planned_start)); setEditId(u.id); setKind(u.kind === 'dry' ? 'dry' : 'wash'); setMinutes(u.duration_minutes)
+    // edit right where you are: open the plan dialog filled with this session's details
+    setEditId(u.id); setKind(u.kind === 'dry' ? 'dry' : 'wash'); setMinutes(u.duration_minutes); setMLead(u.lead_minutes)
+    setModal({ day: dayOf(u.planned_start), h: Math.min(23, Math.max(7, hourOf(u.planned_start))), min: minuteOf(u.planned_start) })
   }
   const confirmModal = async () => {
     const { day, h } = modal
@@ -183,7 +185,8 @@ export function AppProvider({ children }) {
     const out = editId
       ? await run(() => api.updatePlanned({ p_id: editId, ...args }), 'Session updated.')
       : await run(() => api.planSession(args), 'Session saved. No machine is reserved.')
-    if (out) { setEditId(null); setTab('laundry'); setCalendarFor(out.id) }
+    setEditId(null)
+    if (out) { setTab('laundry'); setCalendarFor(out.id) }
   }
 
   const value = {

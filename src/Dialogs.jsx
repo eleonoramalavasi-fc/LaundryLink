@@ -22,13 +22,14 @@ export function Dialogs({ goLanding }) {
 }
 
 function ConfirmDialog() {
-  const { modal, setModal, editId, kind, setKind, minutes, setMinutes, cur, mLead, setMLead, confirmModal, hourKey } = useApp()
+  const { modal, setModal, editId, kind, setKind, minutes, setMinutes, cur, mLead, setMLead, confirmModal, hourKey, setEditId, today } = useApp()
   const kinds = [{ label: 'Wash', v: 'wash' }, { label: 'Dry', v: 'dry' }]
   const k = kind === 'dry' ? 'dry' : 'wash'
   // expected crowd for the chosen slot comes from the database
   const slot = (useAsync(() => api.forecastDay(modal.day), [modal.day, hourKey]).data ?? []).find((r) => r.hour === modal.h)
+  const close = () => { setModal(null); setEditId(null) }
   return (
-    <div className="dialog-backdrop" onClick={() => setModal(null)}>
+    <div className="dialog-backdrop" onClick={close}>
       <div className="dialog" style={{ width: 'min(480px,100%)' }} onClick={stop}>
         <div className="dialog-title">{editId ? 'Change your plan' : 'Plan this time'}</div>
         <div>
@@ -43,6 +44,12 @@ function ConfirmDialog() {
           <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>Expected crowd: {slot ? slot.level_name : '…'}</div>
         </div>
         <div style={{ fontSize: 13, lineHeight: 1.4 }}>This saves a plan and a reminder. <b>It does not book a machine.</b></div>
+        {editId && (
+          <div className="field">
+            <label htmlFor="plan-day" style={{ fontWeight: 600, fontSize: 13 }}>Day</label>
+            <input id="plan-day" className="input" type="date" min={today} value={modal.day} onChange={(e) => e.target.value && setModal({ ...modal, day: e.target.value })} />
+          </div>
+        )}
         <div className="field">
           <label htmlFor="plan-time" style={{ fontWeight: 600, fontSize: 13 }}>Start time (any minute)</label>
           <input id="plan-time" className="input" type="time" step="300" min="07:00" max="23:59" value={`${pad(modal.h)}:${pad(modal.min ?? 0)}`}
@@ -58,7 +65,7 @@ function ConfirmDialog() {
           <div style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>Sent here as a notification, and saved in your calendar event if you add it.</div>
         </div>
         <div className="dialog-actions">
-          <button className="btn btn-secondary" onClick={() => setModal(null)}>Back</button>
+          <button className="btn btn-secondary" onClick={close}>Back</button>
           <button className="btn btn-primary" onClick={confirmModal}>{editId ? 'Save changes' : 'Save my plan'}</button>
         </div>
       </div>
