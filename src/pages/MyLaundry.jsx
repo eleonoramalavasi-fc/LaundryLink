@@ -29,7 +29,7 @@ function ReminderPanel({ s }) {
 }
 
 export default function MyLaundry({ mob }) {
-  const { sessions, profile, now, startTimer, collect, extend, editSession, cancelSession, setTab, setCalendarFor, setPanel } = useApp()
+  const { sessions, profile, now, startTimer, collect, extend, editSession, cancelSession, cancelTimer, setTab, setCalendarFor, setPanel } = useApp()
   const [cancelling, setCancelling] = useState(null) // planned session waiting for a yes/no
   const [form, setForm] = useState(false)
   const [fm, setFm] = useState({ type: 'Washer', n: 5, min: 45 })
@@ -107,6 +107,7 @@ export default function MyLaundry({ mob }) {
               )}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
                 <button className="btn btn-primary" disabled={!fin} onClick={() => collect(s)}><Icon d={IC.check} size={16} sw={2.5} />Mark as collected</button>
+                <button className="btn btn-danger-outline" onClick={() => setCancelling(s)}>Delete timer</button>
                 {!fin && <button className="btn btn-secondary" onClick={() => setCalendarFor(s.id)}><Icon d={IC.cal} size={16} />Calendar reminder for when it's done</button>}
               </div>
               {!fin && <div style={{ fontSize: 12, opacity: 0.7 }}>You can mark it as collected once the timer is done.</div>}
@@ -161,11 +162,13 @@ export default function MyLaundry({ mob }) {
       {cancelling && (
         <div className="dialog-backdrop" onClick={() => setCancelling(null)}>
           <div className="dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-title">Cancel this plan?</div>
-            <div style={{ fontSize: 15 }}>{tsDayLabel(cancelling.planned_start)} · {clockHm(cancelling.planned_start)}. This removes your plan and its reminders.</div>
+            <div className="dialog-title">{cancelling.status === 'active' ? 'Delete this timer?' : 'Cancel this plan?'}</div>
+            <div style={{ fontSize: 15 }}>{cancelling.status === 'active'
+              ? `${cancelling.machine_label} · ${cancelling.cycle_label}. This stops the timer and its reminders.`
+              : `${tsDayLabel(cancelling.planned_start)} · ${clockHm(cancelling.planned_start)}. This removes your plan and its reminders.`}</div>
             <div className="dialog-actions">
               <button className="btn btn-secondary" onClick={() => setCancelling(null)}>Keep it</button>
-              <button className="btn btn-danger" onClick={() => { cancelSession(cancelling.id); setCancelling(null) }}>Yes, cancel</button>
+              <button className="btn btn-danger" onClick={() => { (cancelling.status === 'active' ? cancelTimer : cancelSession)(cancelling.id); setCancelling(null) }}>{cancelling.status === 'active' ? 'Yes, delete' : 'Yes, cancel'}</button>
             </div>
           </div>
         </div>

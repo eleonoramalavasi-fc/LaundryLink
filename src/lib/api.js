@@ -29,6 +29,7 @@ export const api = {
   // session lifecycle: every rule is enforced by the database functions
   planSession: async (a) => unwrap(await supabase.rpc('plan_session', a)),
   updatePlanned: async (a) => unwrap(await supabase.rpc('update_planned_session', a)),
+  cancelTimer: async (id) => unwrap(await supabase.rpc('cancel_timer', { p_id: id })),
   cancelPlanned: async (id) => unwrap(await supabase.rpc('cancel_planned_session', { p_id: id })),
   startTimer: async (a) => unwrap(await supabase.rpc('start_timer', a)),
   extendTimer: async (id, minutes) => unwrap(await supabase.rpc('extend_timer', { p_id: id, p_minutes: minutes })),

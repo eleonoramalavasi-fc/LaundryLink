@@ -154,6 +154,7 @@ export function AppProvider({ children }) {
   }, [userId, fail])
 
   const cancelSession = (id) => run(() => api.cancelPlanned(id), 'Session cancelled.')
+  const cancelTimer = (id) => run(() => api.cancelTimer(id), 'Timer deleted.')
   const collect = (s) => run(() => api.collect(s.id), `${s.machine_label} marked as collected.`)
   const extend = (s, minutes) => run(() => api.extendTimer(s.id, minutes), `Added ${minutes} min to ${s.machine_label}.`)
   // patch: { remind_minutes?, remind_end?, remind_collect? }
@@ -193,7 +194,7 @@ export function AppProvider({ children }) {
     auth, profile, residences, residence, programs, sessions, notes, now, toast, speed, setSpeed, loadError, reminders,
     tab, setTab, sday, setSday, kind, setKind, minutes, setMinutes, modal, setModal, editId, setEditId,
     notesOpen, setNotesOpen, panel, setPanel, mLead, setMLead, calendarFor, setCalendarFor, cur, say, today, hourKey,
-    updateProfile, clearNotes, cancelSession, startTimer, collect, extend, setReminders, openSlot, editSession, confirmModal,
+    updateProfile, clearNotes, cancelSession, cancelTimer, startTimer, collect, extend, setReminders, openSlot, editSession, confirmModal,
     signOut: async () => { navigate('', { replace: true }); await supabase.auth.signOut() },
     route, navigate,
   }
