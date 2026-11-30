@@ -50,6 +50,31 @@ export function Logo({ onClick, label = true }) {
     : <div style={style}>{inner}</div>
 }
 
+// Any length of time, in minutes: quick buttons for common lengths plus a free number box.
+export function DurationPicker({ value, onChange, lo = 10, hi = 180, presets = [20, 30, 45, 60, 90] }) {
+  const clamp = (n) => Math.min(hi, Math.max(lo, Math.round(n) || lo))
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {presets.map((m) => (
+          <button key={m} type="button" onClick={() => onChange(m)} aria-pressed={value === m}
+            style={{ padding: '8px 12px', borderRadius: 12, cursor: 'pointer', fontSize: 14, fontWeight: 700,
+              border: `2px solid ${value === m ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: value === m ? 'var(--color-accent-100)' : 'transparent' }}>{m} min</button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button type="button" className="btn btn-secondary btn-icon" aria-label="5 minutes less" onClick={() => onChange(clamp(value - 5))}>−</button>
+        <input className="input" type="number" inputMode="numeric" min={lo} max={hi} value={value} aria-label="Minutes"
+          style={{ width: 84, textAlign: 'center', fontWeight: 700 }}
+          onChange={(e) => onChange(e.target.value === '' ? '' : Math.min(hi, Math.max(0, +e.target.value || 0)))}
+          onBlur={() => onChange(clamp(+value))} />
+        <button type="button" className="btn btn-secondary btn-icon" aria-label="5 minutes more" onClick={() => onChange(clamp(value + 5))}>+</button>
+        <span style={{ fontSize: 13, opacity: 0.7 }}>minutes</span>
+      </div>
+    </div>
+  )
+}
+
 export function Seg({ options, value, onChange }) {
   return (
     <div className="seg">

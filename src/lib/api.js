@@ -31,6 +31,7 @@ export const api = {
   updatePlanned: async (a) => unwrap(await supabase.rpc('update_planned_session', a)),
   cancelPlanned: async (id) => unwrap(await supabase.rpc('cancel_planned_session', { p_id: id })),
   startTimer: async (a) => unwrap(await supabase.rpc('start_timer', a)),
+  extendTimer: async (id, minutes) => unwrap(await supabase.rpc('extend_timer', { p_id: id, p_minutes: minutes })),
   collect: async (id) => unwrap(await supabase.rpc('collect_session', { p_id: id })),
   // patch: { remind_minutes?, remind_end?, remind_collect? } - anything left out stays unchanged
   setReminders: async (id, patch) => unwrap(await supabase.rpc('set_session_reminders', {

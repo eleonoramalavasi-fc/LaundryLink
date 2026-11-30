@@ -2,7 +2,7 @@ import { useApp } from './lib/store'
 import { api } from './lib/api'
 import { useAsync } from './lib/useAsync'
 import { clockHm, dayLong, fmtOffset, hm, pad, tsDayLabel } from './lib/time'
-import { IC, Icon, ReminderEditor, Seg, Switch } from './ui'
+import { DurationPicker, IC, Icon, ReminderEditor, Seg, Switch } from './ui'
 
 const stop = (e) => e.stopPropagation()
 
@@ -22,7 +22,7 @@ export function Dialogs({ goLanding }) {
 }
 
 function ConfirmDialog() {
-  const { modal, setModal, editId, kind, setKind, mode, setMode, cur, mLead, setMLead, confirmModal, programs, hourKey } = useApp()
+  const { modal, setModal, editId, kind, setKind, minutes, setMinutes, cur, mLead, setMLead, confirmModal, hourKey } = useApp()
   const kinds = [{ label: 'Wash', v: 'wash' }, { label: 'Dry', v: 'dry' }]
   const k = kind === 'dry' ? 'dry' : 'wash'
   // expected crowd for the chosen slot comes from the database
@@ -34,25 +34,23 @@ function ConfirmDialog() {
         <div style={{ padding: '14px 16px', background: 'var(--color-accent-100)', borderRadius: 14 }}>
           <div style={{ fontSize: 13, opacity: 0.75 }}>{dayLong(modal.day)}</div>
           <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
-            {pad(modal.h)}:00 – {hm(modal.h * 3600 + cur.m * 60)}
+            {pad(modal.h)}:{pad(modal.min ?? 0)} – {hm(modal.h * 3600 + (modal.min ?? 0) * 60 + cur.m * 60)}
           </div>
           <div style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>Expected crowd: {slot ? slot.level_name : '…'}</div>
         </div>
         <div style={{ fontSize: 13, lineHeight: 1.4 }}>This saves a plan and a reminder. <b>It does not book a machine.</b></div>
+        <div className="field">
+          <label htmlFor="plan-time" style={{ fontWeight: 600, fontSize: 13 }}>Start time (any minute)</label>
+          <input id="plan-time" className="input" type="time" step="300" min="07:00" max="23:59" value={`${pad(modal.h)}:${pad(modal.min ?? 0)}`}
+            onChange={(e) => { const [hh, mm] = e.target.value.split(':').map(Number); if (Number.isFinite(hh)) setModal({ ...modal, h: Math.min(23, Math.max(7, hh)), min: mm || 0 }) }} />
+        </div>
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>How long will you need?</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(90px,1fr))', gap: 8 }}>
-            {programs.filter((p) => p.kind === k).map((o, i) => (
-              <button key={o.id} onClick={() => setMode(i)} aria-pressed={mode === i} style={{ padding: '10px 8px', border: `2px solid ${mode === i ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: mode === i ? 'var(--color-accent-100)' : 'transparent', cursor: 'pointer', textAlign: 'center', borderRadius: 12 }}>
-                <div style={{ fontSize: 17, fontWeight: 800 }}>{o.minutes} min</div>
-                <div style={{ fontSize: 11, opacity: 0.7 }}>{o.name}</div>
-              </button>
-            ))}
-          </div>
+          <DurationPicker value={minutes} onChange={setMinutes} />
         </div>
         <div>
           <div style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>Washing or drying?</div>
-          <Seg options={kinds} value={kind === 'dry' ? 'dry' : 'wash'} onChange={(v) => { setKind(v); setMode(0) }} />
+          <Seg options={kinds} value={kind === 'dry' ? 'dry' : 'wash'} onChange={setKind} />
         </div>
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Remind me before it starts</div>

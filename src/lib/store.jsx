@@ -49,7 +49,7 @@ export function AppProvider({ children }) {
   const setTab = useCallback((k) => navigate(TAB_PATH[k] ?? 'home'), [navigate])
   const [sdayState, setSday] = useState(null)
   const [kind, setKind] = useState('wash')
-  const [mode, setMode] = useState(0)
+  const [minutes, setMinutes] = useState(45) // any length, chosen by the user
   const [modal, setModal] = useState(null) // { day: 'YYYY-MM-DD', h }
   const [editId, setEditId] = useState(null)
   const [notesOpen, setNotesOpen] = useState(false)
@@ -130,11 +130,7 @@ export function AppProvider({ children }) {
   const today = dayOf(now)
   const sday = sdayState ?? today
   const hourKey = today + '-' + hourOf(now) // forecasts refresh when the hour changes
-  const cur = useMemo(() => {
-    const list = programs.filter((p) => p.kind === (kind === 'dry' ? 'dry' : 'wash'))
-    const o = list[mode] || list[0]
-    return { l: kind === 'dry' ? 'Dry' : 'Wash', m: o?.minutes ?? 45, n: o?.name ?? '' }
-  }, [programs, kind, mode])
+  const cur = useMemo(() => ({ l: kind === 'dry' ? 'Dry' : 'Wash', m: Math.min(180, Math.max(10, +minutes || 10)) }), [kind, minutes])
   const reminders = profile?.reminders_default ?? true
 
   // --- actions: each one is a single backend call, then refresh ---
@@ -159,6 +155,7 @@ export function AppProvider({ children }) {
 
   const cancelSession = (id) => run(() => api.cancelPlanned(id), 'Session cancelled.')
   const collect = (s) => run(() => api.collect(s.id), `${s.machine_label} marked as collected.`)
+  const extend = (s, minutes) => run(() => api.extendTimer(s.id, minutes), `Added ${minutes} min to ${s.machine_label}.`)
   // patch: { remind_minutes?, remind_end?, remind_collect? }
   const setReminders = (s, patch) => {
     setSessions((ss) => ss.map((x) => (x.id === s.id ? { ...x, ...patch } : x)))
@@ -174,14 +171,14 @@ export function AppProvider({ children }) {
   const openSlot = (day, h) => {
     const editing = editId && sessions.find((x) => x.id === editId)
     setMLead(editing ? editing.lead_minutes : profile?.default_lead_minutes ?? [30])
-    setModal({ day, h })
+    setModal({ day, h, min: 0 })
   }
   const editSession = (u) => {
-    setTab('sched'); setSday(dayOf(u.planned_start)); setEditId(u.id); setKind(u.kind === 'dry' ? 'dry' : 'wash'); setMode(0)
+    setTab('sched'); setSday(dayOf(u.planned_start)); setEditId(u.id); setKind(u.kind === 'dry' ? 'dry' : 'wash'); setMinutes(u.duration_minutes)
   }
   const confirmModal = async () => {
     const { day, h } = modal
-    const args = { p_day: day, p_hour: h, p_kind: kind === 'dry' ? 'dry' : 'wash', p_cycle: `${cur.l} · ${cur.n}`, p_minutes: cur.m, p_lead_minutes: mLead }
+    const args = { p_day: day, p_hour: h, p_kind: kind === 'dry' ? 'dry' : 'wash', p_cycle: `${cur.l} · ${cur.m} min`, p_minutes: cur.m, p_minute: modal.min ?? 0, p_lead_minutes: mLead }
     setModal(null)
     const out = editId
       ? await run(() => api.updatePlanned({ p_id: editId, ...args }), 'Session updated.')
@@ -191,9 +188,9 @@ export function AppProvider({ children }) {
 
   const value = {
     auth, profile, residences, residence, programs, sessions, notes, now, toast, speed, setSpeed, loadError, reminders,
-    tab, setTab, sday, setSday, kind, setKind, mode, setMode, modal, setModal, editId, setEditId,
+    tab, setTab, sday, setSday, kind, setKind, minutes, setMinutes, modal, setModal, editId, setEditId,
     notesOpen, setNotesOpen, panel, setPanel, mLead, setMLead, calendarFor, setCalendarFor, cur, say, today, hourKey,
-    updateProfile, clearNotes, cancelSession, startTimer, collect, setReminders, openSlot, editSession, confirmModal,
+    updateProfile, clearNotes, cancelSession, startTimer, collect, extend, setReminders, openSlot, editSession, confirmModal,
     signOut: async () => { navigate('', { replace: true }); await supabase.auth.signOut() },
     route, navigate,
   }

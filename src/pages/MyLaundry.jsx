@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../lib/store'
 import { K, clockHm, fmtOffset, mmss, tsDayLabel } from '../lib/time'
-import { IC, Icon, ReminderEditor, Seg, Switch } from '../ui'
+import { DurationPicker, IC, Icon, ReminderEditor, Seg, Switch } from '../ui'
 
 const TIMER_PRESETS = [1, 2, 5, 10, 15, 30]
 const summary = (a) => (a.length ? a.map(fmtOffset).join(', ') + ' before' : 'none before')
@@ -29,22 +29,21 @@ function ReminderPanel({ s }) {
 }
 
 export default function MyLaundry({ mob }) {
-  const { sessions, programs, profile, now, startTimer, collect, editSession, cancelSession, setTab, setCalendarFor, setPanel } = useApp()
+  const { sessions, profile, now, startTimer, collect, extend, editSession, cancelSession, setTab, setCalendarFor, setPanel } = useApp()
   const [cancelling, setCancelling] = useState(null) // planned session waiting for a yes/no
   const [form, setForm] = useState(false)
-  const [fm, setFm] = useState({ type: 'Washer', n: 5, mi: 0 })
+  const [fm, setFm] = useState({ type: 'Washer', n: 5, min: 45 })
   const [rm, setRm] = useState(null) // reminders for the timer being started (null = my defaults)
   const rmv = rm ?? profile?.default_remind_minutes ?? [5]
 
   const actives = sessions.filter((s) => s.status === 'active').sort((a, b) => new Date(b.started_at) - new Date(a.started_at))
   const ups = sessions.filter((s) => s.status === 'planned').sort((a, b) => new Date(a.planned_start) - new Date(b.planned_start))
   const last = sessions.filter((s) => s.status === 'collected').sort((a, b) => new Date(b.collected_at) - new Date(a.collected_at))[0]
-  const modes = programs.filter((p) => p.kind === (fm.type === 'Washer' ? 'wash' : 'dry'))
 
   const start = () => {
-    const md = modes[fm.mi]
-    if (!md) return
-    startTimer({ machine: `${fm.type} ${fm.n}`, cycle: `${fm.type === 'Washer' ? 'Wash' : 'Dry'} · ${md.name}`, minutes: md.minutes, kind: fm.type === 'Washer' ? 'wash' : 'dry', remindMinutes: rmv })
+    const mins = Math.min(240, Math.max(1, +fm.min || 0))
+    if (!mins) return
+    startTimer({ machine: `${fm.type} ${fm.n}`, cycle: `${fm.type === 'Washer' ? 'Wash' : 'Dry'} · ${mins} min`, minutes: mins, kind: fm.type === 'Washer' ? 'wash' : 'dry', remindMinutes: rmv })
     setForm(false); setRm(null)
   }
   const startPlanned = (u) => {
@@ -62,13 +61,13 @@ export default function MyLaundry({ mob }) {
       {form && (
         <div style={{ background: 'var(--color-surface)', padding: 20, marginBottom: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 16, alignItems: 'end', borderRadius: 16 }}>
           <div className="field"><label>Machine</label>
-            <Seg options={[{ label: 'Washer', v: 'Washer' }, { label: 'Dryer', v: 'Dryer' }]} value={fm.type} onChange={(v) => setFm({ ...fm, type: v, mi: 0 })} />
+            <Seg options={[{ label: 'Washer', v: 'Washer' }, { label: 'Dryer', v: 'Dryer' }]} value={fm.type} onChange={(v) => setFm({ ...fm, type: v })} />
           </div>
           <div className="field"><label>Machine number</label>
             <input className="input" type="number" min="1" max="12" value={fm.n} onChange={(e) => setFm({ ...fm, n: Math.min(12, Math.max(1, +e.target.value || 1)) })} />
           </div>
           <div className="field"><label>How long</label>
-            <Seg options={modes.map((o, i) => ({ label: `${o.minutes} min · ${o.name}`, v: i }))} value={fm.mi} onChange={(v) => setFm({ ...fm, mi: v })} />
+            <DurationPicker value={fm.min} onChange={(v) => setFm({ ...fm, min: v })} lo={5} hi={240} presets={[20, 30, 45, 60, 90]} />
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
             <label>Remind me before it ends</label>
@@ -97,6 +96,13 @@ export default function MyLaundry({ mob }) {
               <div style={{ height: 8, background: 'var(--color-neutral-300)', borderRadius: 999 }}><div style={{ width: pct + '%', height: '100%', background: 'var(--color-accent)', borderRadius: 999 }} /></div>
               <div style={{ fontSize: 13 }}>{fin ? 'Finished at ' : 'Done around '}{clockHm(ends)}</div>
               {!fin && <ReminderPanel s={s} />}
+              {s.kind === 'dry' && (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 13, opacity: 0.75 }}>Still damp? Add time:</span>
+                  <button className="btn btn-secondary" onClick={() => extend(s, 10)}>+10 min</button>
+                  <button className="btn btn-secondary" onClick={() => extend(s, 15)}>+15 min</button>
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
                 <button className="btn btn-primary" disabled={!fin} onClick={() => collect(s)}><Icon d={IC.check} size={16} sw={2.5} />Mark as collected</button>
                 {!fin && <button className="btn btn-secondary" onClick={() => setCalendarFor(s.id)}><Icon d={IC.cal} size={16} />Calendar reminder for when it's done</button>}
