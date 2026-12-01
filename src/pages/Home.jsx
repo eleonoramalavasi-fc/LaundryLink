@@ -14,6 +14,12 @@ export default function Home({ mob }) {
   // real running washer timers from all residents (refreshes every minute and when your own timers change)
   const myActive = sessions.filter((s) => s.status === 'active').length
   const live = useAsync(() => api.liveWashersInUse(), [Math.floor(now.getTime() / 60000), myActive, residence?.id]).data ?? 0
+  const dryTotal = residence?.dryer_count ?? 0
+  const dryBusy = Math.min(dryTotal, useAsync(async () => (dryTotal ? api.liveDryersInUse() : 0), [Math.floor(now.getTime() / 60000), myActive, residence?.id]).data ?? 0)
+  const minuteKey = Math.floor(now.getTime() / 60000)
+  const nextWash = useAsync(async () => api.nextFreeInSeconds(false), [minuteKey, myActive, residence?.id]).data
+  const nextDry = useAsync(async () => (dryTotal ? api.nextFreeInSeconds(true) : null), [minuteKey, myActive, residence?.id]).data
+  const soon = (sec, what) => (sec == null ? null : sec < 60 ? `Next ${what} free in under a minute` : `Next ${what} free in about ${Math.round(sec / 60)} min`)
   const slots = useAsync(() => api.forecastDay(), [hourKey, residence?.id]).data ?? []
   const best = slots.find((r) => r.is_best)
 
@@ -33,9 +39,13 @@ export default function Home({ mob }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,320px),1fr))', gap: 16 }}>
         <div style={card}>
           <h6 style={{ margin: 0 }}>Machines right now</h6>
+          <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.7, marginBottom: -6 }}>Washers</div>
           <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1 }}>
             {inUse == null ? '…' : `${total - busy} of ${total} free`}
           </div>
+          {inUse != null && total - busy === 0 && soon(nextWash, 'washer') && (
+            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-accent-700)', marginTop: -6 }}>{soon(nextWash, 'washer')}</div>
+          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} aria-label={`${busy} washers occupied, ${total - busy} available`}>
             {Array.from({ length: total }, (_, i) => {
               const occ = i < busy
@@ -49,6 +59,23 @@ export default function Home({ mob }) {
           <div style={{ fontSize: 12, opacity: 0.7 }}>
             <b>{busy}</b> probably in use · <b>{total - busy}</b> probably available. Based on typical use plus the timers people have running. Not live machine data.
           </div>
+          {dryTotal > 0 && (
+            <div style={{ display: 'grid', gap: 8, paddingTop: 4 }}>
+              <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em' }}>Dryers: {dryTotal - dryBusy} of {dryTotal} free</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} aria-label={`${dryBusy} dryers running, ${dryTotal - dryBusy} available`}>
+                {Array.from({ length: dryTotal }, (_, i) => {
+                  const occ = i < dryBusy
+                  return (
+                    <span key={i} title={occ ? 'Running (from timers)' : 'Probably available'} style={{ opacity: occ ? 1 : 0.35, filter: occ ? 'none' : 'grayscale(.4)' }}>
+                      {occ ? <WasherMark size={28} /> : <span style={{ display: 'block', width: 28, height: 28, border: '2px dashed var(--color-accent)', borderRadius: 8 }} />}
+                    </span>
+                  )
+                })}
+              </div>
+              {dryTotal - dryBusy === 0 && soon(nextDry, 'dryer') && <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-accent-700)' }}>{soon(nextDry, 'dryer')}</div>}
+              <div style={{ fontSize: 12, opacity: 0.7 }}>Dryers are counted from the timers people have running.</div>
+            </div>
+          )}
         </div>
 
         <div style={card}>

@@ -18,6 +18,8 @@ export const api = {
   heatmap: async () => unwrap(await supabase.from('forecast_heatmap').select('*')),
   insights: async () => first(unwrap(await supabase.rpc('insights_summary'))),
   liveWashersInUse: async () => unwrap(await supabase.rpc('live_washers_in_use')),
+  liveDryersInUse: async () => unwrap(await supabase.rpc('live_dryers_in_use')),
+  nextFreeInSeconds: async (dryer = false) => unwrap(await supabase.rpc('next_free_in_seconds', { p_dryer: dryer })),
   estimateInUse: async (weekday, hour) => unwrap(await supabase.rpc('estimate_in_use', { p_weekday: weekday, p_hour: hour })),
 
   // signed-in data

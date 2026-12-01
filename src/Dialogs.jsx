@@ -24,7 +24,6 @@ export function Dialogs({ goLanding }) {
 function ConfirmDialog() {
   const { modal, setModal, editId, kind, setKind, minutes, setMinutes, cur, mLead, setMLead, confirmModal, hourKey, setEditId, today } = useApp()
   const kinds = [{ label: 'Wash', v: 'wash' }, { label: 'Dry', v: 'dry' }]
-  const k = kind === 'dry' ? 'dry' : 'wash'
   // expected crowd for the chosen slot comes from the database
   const slot = (useAsync(() => api.forecastDay(modal.day), [modal.day, hourKey]).data ?? []).find((r) => r.hour === modal.h)
   const close = () => { setModal(null); setEditId(null) }

@@ -43,7 +43,7 @@ export default function MyLaundry({ mob }) {
   const start = () => {
     const mins = Math.min(240, Math.max(1, +fm.min || 0))
     if (!mins) return
-    startTimer({ machine: `${fm.type} ${fm.n}`, cycle: `${fm.type === 'Washer' ? 'Wash' : 'Dry'} · ${mins} min`, minutes: mins, kind: fm.type === 'Washer' ? 'wash' : 'dry', remindMinutes: rmv })
+    startTimer({ machine: `${fm.type} ${Math.min(12, Math.max(1, +fm.n || 1))}`, cycle: `${fm.type === 'Washer' ? 'Wash' : 'Dry'} · ${mins} min`, minutes: mins, kind: fm.type === 'Washer' ? 'wash' : 'dry', remindMinutes: rmv })
     setForm(false); setRm(null)
   }
   const startPlanned = (u) => {
@@ -64,7 +64,9 @@ export default function MyLaundry({ mob }) {
             <Seg options={[{ label: 'Washer', v: 'Washer' }, { label: 'Dryer', v: 'Dryer' }]} value={fm.type} onChange={(v) => setFm({ ...fm, type: v })} />
           </div>
           <div className="field"><label>Machine number</label>
-            <input className="input" type="number" min="1" max="12" value={fm.n} onChange={(e) => setFm({ ...fm, n: Math.min(12, Math.max(1, +e.target.value || 1)) })} />
+            <input className="input" type="number" inputMode="numeric" min="1" max="12" value={fm.n}
+              onChange={(e) => setFm({ ...fm, n: e.target.value === '' ? '' : Math.min(12, Math.max(0, Math.floor(+e.target.value) || 0)) })}
+              onBlur={() => setFm((f) => ({ ...f, n: Math.min(12, Math.max(1, +f.n || 1)) }))} />
           </div>
           <div className="field"><label>How long</label>
             <DurationPicker value={fm.min} onChange={(v) => setFm({ ...fm, min: v })} lo={5} hi={240} />
